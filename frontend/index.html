@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Social Media Dashboard</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+  <style>
+    body { background: #f4f6fb; }
+    .card-hero { background: linear-gradient(90deg,#4f46e5,#06b6d4); color:white; border:0; }
+    .small-card { border-radius: .75rem; box-shadow: 0 4px 18px rgba(15,23,42,0.06); }
+    .app-title { font-weight:700; letter-spacing:0.2px; }
+    .student-list { font-size:0.95rem; color:#333; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="#">
+        <i class="fa-solid fa-chart-line fa-2x text-primary me-2"></i>
+        <div>
+          <div class="app-title">Social Media Dashboard</div>
+          <small class="text-muted">Minor Project - BCA (2023-26)</small>
+        </div>
+      </a>
+      <div class="ms-auto">
+        <button class="btn btn-outline-primary me-2" id="connectFacebook"><i class="fa-brands fa-facebook me-1"></i> Connect Facebook</button>
+        <button class="btn btn-outline-info me-2" id="connectInstagram"><i class="fa-brands fa-instagram me-1"></i> Connect Instagram</button>
+        <button class="btn btn-outline-dark me-2" id="connectTwitter"><i class="fa-brands fa-x-twitter me-1"></i> Connect Twitter</button>
+        <button class="btn btn-outline-success" id="connectGoogle"><i class="fa-brands fa-google me-1"></i> Connect Google</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container my-4">
+    <div class="row g-4">
+      <div class="col-12 col-lg-8">
+        <div class="card card-hero p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <h3 class="mb-1">Social Media Dashboard</h3>
+              <p class="mb-2 opacity-75">A centralized place to monitor followers, engagement, and schedule posts.</p>
+              <div class="student-list">
+                <strong>Students:</strong> Nousheen Aafreen, Md Ashad Raja, Semantak Dhewal Singh<br>
+                <strong>Guide:</strong> Dr PRIYANKA SRIVASTAVA
+              </div>
+            </div>
+            <div class="text-end">
+              <div class="fs-5">Total Followers</div>
+              <div class="display-6" id="totalFollowers">--</div>
+              <small class="text-white-50">Updated: <span id="lastUpdated">--</span></small>
+            </div>
+          </div>
+        </div>
+
+        <div class="card small-card p-3 mb-3">
+          <canvas id="growthChart" height="140"></canvas>
+        </div>
+
+        <div class="card small-card p-3">
+          <h5>Recent Posts & Scheduler</h5>
+          <form id="postForm" class="row g-2">
+            <div class="col-12">
+              <textarea id="postText" class="form-control" placeholder="Write a post to schedule..." rows="3"></textarea>
+            </div>
+            <div class="col-md-5">
+              <input type="datetime-local" id="scheduleAt" class="form-control" />
+            </div>
+            <div class="col-md-3">
+              <select id="platform" class="form-select">
+                <option value="facebook">Facebook</option>
+                <option value="instagram">Instagram</option>
+                <option value="twitter">Twitter</option>
+              </select>
+            </div>
+            <div class="col-md-4 text-end">
+              <button class="btn btn-primary" id="scheduleBtn" type="submit">Schedule Post</button>
+            </div>
+          </form>
+          <hr>
+          <div id="scheduledList"></div>
+        </div>
+
+      </div>
+
+      <div class="col-12 col-lg-4">
+        <div class="card small-card p-3 mb-3">
+          <h6>Account Summary</h6>
+          <ul class="list-group list-group-flush" id="accountsList">
+            <li class="list-group-item d-flex justify-content-between align-items-center">Facebook <span id="fbFollowers">-</span></li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">Instagram <span id="igFollowers">-</span></li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">Twitter <span id="twFollowers">-</span></li>
+          </ul>
+        </div>
+
+        <div class="card small-card p-3">
+          <h6>Quick Actions</h6>
+          <div class="d-grid gap-2">
+            <button class="btn btn-outline-secondary" id="refreshBtn"><i class="fa-solid fa-arrows-rotate me-2"></i> Refresh Analytics</button>
+            <a class="btn btn-primary" href="#" id="openLive">Open Live Dashboard</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer class="mt-4 text-center text-muted">
+      <small>Project: Social Media Dashboard — BCA Minor Project | Students: Nousheen Aafreen, Md Ashad Raja, Semantak Dhewal Singh</small>
+    </footer>
+  </main>
+
+  <!-- Bootstrap and dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    // demo fetch and UI wiring
+    async function fetchAnalytics() {
+      try {
+        const res = await fetch('/api/analytics');
+        const data = await res.json();
+        // update numbers
+        document.getElementById('totalFollowers').innerText = data.totalFollowers?.toLocaleString() || data.followers?.toLocaleString() || '0';
+        document.getElementById('fbFollowers').innerText = data.accounts?.facebook?.followers?.toLocaleString() || '-';
+        document.getElementById('igFollowers').innerText = data.accounts?.instagram?.followers?.toLocaleString() || '-';
+        document.getElementById('twFollowers').innerText = data.accounts?.twitter?.followers?.toLocaleString() || '-';
+        document.getElementById('lastUpdated').innerText = new Date().toLocaleString();
+
+        // chart
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        const labels = data.growth?.labels || ['-6','-5','-4','-3','-2','-1','Today'];
+        const values = data.growth?.values || [12000,12100,12180,12250,12390,12480,12345];
+
+        if (window._growthChart) {
+          window._growthChart.data.labels = labels;
+          window._growthChart.data.datasets[0].data = values;
+          window._growthChart.update();
+        } else {
+          window._growthChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{ label: 'Followers', data: values, tension:0.3, fill:true, backgroundColor:'rgba(79,70,229,0.08)', borderColor:'#4f46e5' }]
+            },
+            options: { plugins:{legend:{display:false}}}
+          });
+        }
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', fetchAnalytics);
+    document.getElementById('postForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const text = document.getElementById('postText').value;
+      const when = document.getElementById('scheduleAt').value;
+      const platform = document.getElementById('platform').value;
+      if (!text || !when) { alert('Please enter post text and schedule time'); return; }
+      const list = document.getElementById('scheduledList');
+      const li = document.createElement('div');
+      li.className = 'border rounded p-2 mb-2';
+      li.innerHTML = '<strong>'+platform.toUpperCase()+'</strong> — ' + new Date(when).toLocaleString() + '<div class="small text-muted">'+text+'</div>';
+      list.prepend(li);
+      document.getElementById('postText').value=''; document.getElementById('scheduleAt').value='';
+      alert('Post scheduled locally (demo). To schedule to real platforms, integrate scheduler in backend with OAuth tokens.');
+    });
+
+    // Connect buttons -> hit backend OAuth endpoints (placeholders)
+    document.getElementById('connectFacebook').addEventListener('click', ()=> window.location.href='/auth/facebook');
+    document.getElementById('connectInstagram').addEventListener('click', ()=> window.location.href='/auth/instagram');
+    document.getElementById('connectTwitter').addEventListener('click', ()=> window.location.href='/auth/twitter');
+    document.getElementById('connectGoogle').addEventListener('click', ()=> window.location.href='/auth/google');
+
+    // initial
+    fetchAnalytics();
+  </script>
+</body>
+</html>
